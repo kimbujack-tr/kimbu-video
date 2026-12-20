@@ -1,0 +1,46 @@
+name: Gunluk Video
+
+on:
+  schedule:
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  paylas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Siradaki videoyu sec
+        id: sec
+        run: python sirali.py
+
+      - name: Instagramda paylas
+        if: steps.sec.outputs.var == '1'
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          VIDEO_ADI: ${{ steps.sec.outputs.video }}
+          DEPO: ${{ github.repository }}
+          DAL: ${{ github.event.repository.default_branch }}
+        run: |
+          export VIDEO_URL="https://raw.githubusercontent.com/$DEPO/$DAL/videolar/$VIDEO_ADI"
+          python paylas.py
+
+      - name: Paylasildi diye isaretle
+        if: steps.sec.outputs.var == '1'
+        env:
+          VIDEO_ADI: ${{ steps.sec.outputs.video }}
+        run: |
+          echo "$VIDEO_ADI" >> atilanlar.txt
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add atilanlar.txt
+          git commit -m "Paylasildi: $VIDEO_ADI"
+          git push
